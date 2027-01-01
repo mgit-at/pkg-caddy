@@ -117,11 +117,10 @@ systemctl reload mgit-caddy
 wait_for / two
 ok "a reload takes the new config"
 site 'nonsense'
-systemctl reload mgit-caddy
-sleep 1
+if systemctl reload mgit-caddy 2>/dev/null; then false; fi
 [ "$(get /)" = two ]
 [ "$(pid mgit-caddy)" = "$before" ]
-ok "a broken config changes nothing"
+ok "a reload with a broken config fails and changes nothing"
 
 site 'respond two'
 old=$(served)
@@ -133,6 +132,13 @@ for _ in $(seq 50); do [ "$(served)" = "$old" ] || break; sleep 0.1; done
 [ "$(get /)" = two ]
 [ "$(pid mgit-caddy)" = "$before" ]
 ok "a reload takes a renewed certificate for the same key"
+cp $CONFIG/cert.pem /root/cert.pem
+certificate -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout /dev/null
+if systemctl reload mgit-caddy 2>/dev/null; then false; fi
+cp /root/cert.pem $CONFIG/cert.pem
+[ "$(get /)" = two ]
+[ "$(pid mgit-caddy)" = "$before" ]
+ok "a reload with a certificate for another key fails and changes nothing"
 new_key rsa:2048
 systemctl restart mgit-caddy-key
 systemctl reload mgit-caddy

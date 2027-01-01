@@ -9,6 +9,8 @@ ConditionPathExists=/etc/mgit-caddy/Caddyfile
 Type=notify
 User=mgit-caddy
 ExecStart=/usr/lib/mgit-caddy/caddy run --config /etc/mgit-caddy/Caddyfile --adapter caddyfile
+# The signal gives no answer, so the check makes a reload with a broken config or certificate fail visibly.
+ExecReload=/usr/lib/mgit-caddy/caddy validate --config /etc/mgit-caddy/Caddyfile --adapter caddyfile
 # Caddy reloads on this signal, so the admin API can stay off. The + runs kill outside the sandbox,
 # where it would need the C library to be executable.
 ExecReload=+/bin/kill -USR1 $MAINPID

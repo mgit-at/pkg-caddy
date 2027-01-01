@@ -36,7 +36,8 @@ The packages here are **not signed for apt**. GitHub only attests which commit a
         respond "Hello"
     }
 
-Then `systemctl enable --now mgit-caddy`. `systemctl reload` reads the Caddyfile and the certificate again. After a new key,
+Then `systemctl enable --now mgit-caddy`. `systemctl reload` reads the Caddyfile and the certificate again. It fails and
+keeps the old ones if the new ones are broken or the certificate does not fit the key. After a new key,
 restart `mgit-caddy-key` as well.
 
 Limits: TLS 1.3 only with the key service, TCP ports 80 and 443 only, no HTTP/3. Caddy sees no website directory until a

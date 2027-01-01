@@ -17,7 +17,7 @@ go build -trimpath -buildvcs=false -tags nobadger,nomysql,nopgx -ldflags '-s -w'
 cp package/systemd/*.service $root/usr/lib/systemd/system/
 cp package/sysusers/*.conf $root/usr/lib/sysusers.d/
 # The list of modules comes from the program itself, so it holds what is really in there.
-GOOS= GOARCH= GOAMD64= go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0 \
+GOOS= GOARCH= GOAMD64= GOTOOLCHAIN=$(go env GOVERSION) go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0 \
 	bin -json -noserial -std -version "$version" -output out/raw.json $root/usr/lib/mgit-caddy/caddy
 # The time, the hash of the tool and a random serial number would differ with each build.
 # GitHub's attestation needs a serial number, so it comes from the content.

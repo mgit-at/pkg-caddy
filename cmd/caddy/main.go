@@ -8,13 +8,18 @@ package main
 import (
 	"context"
 	"crypto"
+	"crypto/ecdsa"
+	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os"
+	"syscall"
 	"time"
 
 	"github.com/caddyserver/caddy/v2"
@@ -56,7 +61,11 @@ func (s *Signer) Provision(caddy.Context) error {
 	if chain.Leaf, err = x509.ParseCertificate(chain.Certificate[0]); err != nil {
 		return err
 	}
-	chain.PrivateKey = remote{chain.Leaf.PublicKey, s.Socket}
+	key := remote{chain.Leaf.PublicKey, s.Socket}
+	if err := key.check(); err != nil {
+		return fmt.Errorf("%s with the key service: %w", s.Certificate, err)
+	}
+	chain.PrivateKey = key
 	s.loaded = chain
 	return nil
 }
@@ -88,6 +97,33 @@ func (r remote) Sign(_ io.Reader, digest []byte, options crypto.SignerOpts) ([]b
 		err = errors.New("the key service refused")
 	}
 	return signature, err
+}
+
+// check finds out whether the key belongs to the certificate. Otherwise every handshake would fail later.
+func (r remote) check() error {
+	digest := sha256.Sum256([]byte("mgit-caddy: does this key belong to the certificate?"))
+	signature, err := r.Sign(nil, digest[:], crypto.SHA256)
+	// The key service starts just before Caddy and may need a moment to open its socket.
+	for try := 0; try < 50 && (errors.Is(err, os.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED)); try++ {
+		time.Sleep(100 * time.Millisecond)
+		signature, err = r.Sign(nil, digest[:], crypto.SHA256)
+	}
+	if err != nil {
+		return err
+	}
+	fits := false
+	switch public := r.public.(type) {
+	case *ecdsa.PublicKey:
+		fits = ecdsa.VerifyASN1(public, digest[:], signature)
+	case *rsa.PublicKey:
+		fits = rsa.VerifyPSS(public, crypto.SHA256, digest[:], signature, nil) == nil
+	default:
+		return fmt.Errorf("only ECDSA and RSA keys work, this is %T", public)
+	}
+	if !fits {
+		return errors.New("the certificate is for another key")
+	}
+	return nil
 }
 
 func main() {
