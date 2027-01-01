@@ -42,12 +42,18 @@ restart `mgit-caddy-key` as well.
 Limits: TLS 1.3 only with the key service, TCP ports 80 and 443 only, no HTTP/3. Caddy sees no website directory until a
 drop-in adds it with `BindReadOnlyPaths=`.
 
+For PHP, add `/run/php` the same way and name the real socket, such as `/run/php/php8.4-fpm.sock`. `php-fpm.sock` is a link
+through `/etc/alternatives`, which Caddy does not see either. PHP's pool has to let the group `mgit-caddy` use its socket.
+
 ## Build
 
     ./build.sh                 # needs Debian 13 with golang-go, python3 and ca-certificates
     test/run.sh                # installs the result in a container, needs Docker
     ./reproduce-official.sh    # builds Caddy's own release and compares it byte for byte
     ./update.py                # moves to the versions that should be shipped now
+
+The test updates from the last release if `PREVIOUS=` names a directory with its package. It checks the sandbox, TLS, a renewed
+certificate, files, PHP, a program behind a Unix socket, a crash, a reboot and the removal. Nothing is published before it passes.
 
 The same commit always gives the same package, so anyone can check ours.
 

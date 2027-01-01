@@ -77,4 +77,10 @@ jobs:
           name: second
           path: second
       - run: diff -r out second && sha256sum out/*
-      - run: test/run.sh
+      - name: Get the last release
+        run: |
+          release=$(curl -sSfL --retry 3 "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest")
+          mkdir previous
+          jq -r '.assets[].browser_download_url | select(endswith(".deb"))' <<< "$release" | xargs curl -sSfL --retry 3 --output-dir previous -O
+          ls -l previous
+      - run: PREVIOUS=previous test/run.sh
