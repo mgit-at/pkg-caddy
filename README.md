@@ -56,3 +56,7 @@ The same commit always gives the same package, so anyone can check ours.
 A workflow runs `update.py` every four hours. If the result passes all tests, it goes to `main` and is published without a
 person. That covers patch versions of Go and Caddy and modules with a fixed hole. Caddy releases without a security fix wait
 three days. New lines such as Caddy 2.12 or Go 1.28 need a person.
+
+## Licence
+
+Apache 2.0, like Caddy. The licences of all modules are in `/usr/share/doc/mgit-caddy/copyright`.

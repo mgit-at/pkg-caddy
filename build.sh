@@ -26,6 +26,9 @@ rm out/raw.json
 cp out/mgit-caddy.cdx.json $root/usr/share/doc/mgit-caddy/sbom.cdx.json
 # The licences ask for their text beside the program.
 {
+	printf '==== pkg-caddy\n\n'
+	cat LICENSE
+	printf '\n\n==== Go\n\n'
 	cat "$(go env GOROOT)/LICENSE"
 	go list -deps -tags nobadger,nomysql,nopgx -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}' ./cmd/caddy ./cmd/caddy-key |
 		sort -u | while read -r module number dir; do
