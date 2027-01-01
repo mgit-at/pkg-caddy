@@ -19,9 +19,15 @@ cp package/sysusers/*.conf $root/usr/lib/sysusers.d/
 # The list of modules comes from the program itself, so it holds what is really in there.
 GOOS= GOARCH= GOAMD64= go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0 \
 	bin -json -noserial -std -version "$version" -output out/raw.json $root/usr/lib/mgit-caddy/caddy
-# The time and the hash of the tool differ with each build.
-python3 -c 'import json, sys; bom = json.load(sys.stdin); del bom["metadata"]["timestamp"], bom["metadata"]["tools"]; print(json.dumps(bom, indent=1))' \
-	< out/raw.json > out/mgit-caddy.cdx.json
+# The time, the hash of the tool and a random serial number would differ with each build.
+# GitHub's attestation needs a serial number, so it comes from the content.
+python3 - out/raw.json > out/mgit-caddy.cdx.json <<'SBOM'
+import json, sys, uuid
+bom = json.load(open(sys.argv[1]))
+del bom["metadata"]["timestamp"], bom["metadata"]["tools"]
+bom["serialNumber"] = uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(bom, sort_keys=True)).urn
+print(json.dumps(bom, indent=1))
+SBOM
 rm out/raw.json
 cp out/mgit-caddy.cdx.json $root/usr/share/doc/mgit-caddy/sbom.cdx.json
 # The licences ask for their text beside the program.
