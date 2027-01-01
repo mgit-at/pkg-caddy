@@ -1,0 +1,77 @@
+[Unit]
+Description=Caddy web server
+Documentation=https://caddyserver.com/docs/
+Wants=network-online.target mgit-caddy-key.service
+After=network-online.target mgit-caddy-key.service
+ConditionPathExists=/etc/mgit-caddy/Caddyfile
+
+[Service]
+Type=notify
+User=mgit-caddy
+ExecStart=/usr/lib/mgit-caddy/caddy run --config /etc/mgit-caddy/Caddyfile --adapter caddyfile
+# Caddy reloads on this signal, so the admin API can stay off. The + runs kill outside the sandbox,
+# where it would need the C library to be executable.
+ExecReload=+/bin/kill -USR1 $MAINPID
+Restart=on-failure
+RestartSec=1
+TimeoutStopSec=10
+RuntimeDirectory=mgit-caddy
+Environment=HOME=/run/mgit-caddy
+LimitNOFILE=65536
+LimitCORE=0
+
+# Only TCP ports 80 and 443, so the config has to switch HTTP/3 off (protocols h1 h2).
+# Sites and PHP sockets are added with BindReadOnlyPaths= in a drop-in.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SocketBindDeny=any
+SocketBindAllow=tcp:80
+SocketBindAllow=tcp:443
+# Directories and not files, because a file that an editor replaces would stay the old one in here.
+BindReadOnlyPaths=/etc/mgit-caddy -/run/mgit-caddy-key /run/systemd/notify /run/systemd/journal
+ExecPaths=/usr/lib/mgit-caddy/caddy
+
+# Files: the service sees /usr, and below the directories that it needs. Nothing else exists.
+ProtectSystem=strict
+ProtectHome=tmpfs
+TemporaryFileSystem=/etc:ro /var:ro /run:ro /srv:ro /boot:ro /mnt:ro /media:ro /opt:ro
+BindReadOnlyPaths=/etc/passwd /etc/group /etc/nsswitch.conf /etc/ld.so.cache
+BindReadOnlyPaths=-/etc/localtime /etc/ssl/openssl.cnf
+PrivateTmp=disconnected
+PrivateDevices=yes
+# With PrivateDevices alone, /dev/shm is still the one of the host.
+InaccessiblePaths=/dev/shm
+# AppArmor's control files are writable for everybody.
+InaccessiblePaths=-/sys/kernel/security
+# The rule for / does not reach other mounts, so every writable one is listed as well.
+NoExecPaths=/ /tmp /var/tmp
+
+# Rights
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+KeyringMode=private
+
+# The rest of the system
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+PrivateIPC=yes
+
+# Kernel interfaces. The group @system-service also holds what the second line removes.
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+SystemCallFilter=~@keyring io_uring_setup io_uring_enter io_uring_register userfaultfd memfd_create process_vm_readv process_vm_writev process_madvise kcmp unshare setns name_to_handle_at remap_file_pages
+
+[Install]
+WantedBy=multi-user.target

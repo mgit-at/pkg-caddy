@@ -1,0 +1,67 @@
+[Unit]
+Description=TLS key for Caddy
+ConditionPathExists=/etc/mgit-caddy-key/key.pem
+Before=mgit-caddy.service
+
+[Service]
+Type=exec
+User=mgit-caddy-key
+# The socket belongs to Caddy's group, and nobody else can open it.
+Group=mgit-caddy
+ExecStart=/usr/lib/mgit-caddy/caddy-key ${CREDENTIALS_DIRECTORY}/key /run/mgit-caddy-key/key.sock
+LoadCredential=key:/etc/mgit-caddy-key/key.pem
+Restart=on-failure
+RestartSec=1
+RuntimeDirectory=mgit-caddy-key
+RuntimeDirectoryMode=0750
+# Caddy has this directory mounted and would keep a deleted one after a restart of this service.
+RuntimeDirectoryPreserve=yes
+LimitCORE=0
+
+CapabilityBoundingSet=
+PrivateNetwork=yes
+IPAddressDeny=any
+SocketBindDeny=any
+RestrictAddressFamilies=AF_UNIX
+ExecPaths=/usr/lib/mgit-caddy/caddy-key
+
+# Files: the service sees /usr, and below the directories that it needs. Nothing else exists.
+ProtectSystem=strict
+ProtectHome=tmpfs
+TemporaryFileSystem=/etc:ro /var:ro /run:ro /srv:ro /boot:ro /mnt:ro /media:ro /opt:ro
+BindReadOnlyPaths=/etc/passwd /etc/group /etc/nsswitch.conf /etc/ld.so.cache
+BindReadOnlyPaths=-/etc/localtime /etc/ssl/openssl.cnf
+PrivateTmp=disconnected
+PrivateDevices=yes
+# With PrivateDevices alone, /dev/shm is still the one of the host.
+InaccessiblePaths=/dev/shm
+# AppArmor's control files are writable for everybody.
+InaccessiblePaths=-/sys/kernel/security
+# The rule for / does not reach other mounts, so every writable one is listed as well.
+NoExecPaths=/ /tmp /var/tmp
+
+# Rights
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+KeyringMode=private
+
+# The rest of the system
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+PrivateIPC=yes
+
+# Kernel interfaces. The group @system-service also holds what the second line removes.
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service
+SystemCallFilter=~@keyring io_uring_setup io_uring_enter io_uring_register userfaultfd memfd_create process_vm_readv process_vm_writev process_madvise kcmp unshare setns name_to_handle_at remap_file_pages

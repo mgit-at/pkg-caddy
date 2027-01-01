@@ -1,0 +1,11 @@
+Package: mgit-caddy
+Version: @VERSION@
+Architecture: amd64
+Maintainer: mgit <https://github.com/mgit-at/pkg-caddy/issues>
+Section: httpd
+Priority: optional
+Depends: procps, systemd (>= 257)
+Homepage: https://github.com/mgit-at/pkg-caddy
+Description: Caddy web server with the TLS key in a separate service
+ The unchanged Caddy release, built with the current Go version and without
+ modules that have known and fixed holes.

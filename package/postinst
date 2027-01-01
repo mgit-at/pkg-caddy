@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+	systemd-sysusers mgit-caddy.conf
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload
+		# Only on an update, and only what runs already.
+		[ -z "$2" ] || systemctl try-restart mgit-caddy-key.service mgit-caddy.service
+	fi
+fi
